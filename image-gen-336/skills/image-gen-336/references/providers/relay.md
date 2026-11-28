@@ -11,7 +11,7 @@ relay 必须实现 OpenAI Images API 兼容的 `openai-images` dialect：
 - edits 使用 multipart 的 `image[]` 字段
 - 响应提供 `data[0].b64_json` 或 `data[0].url`
 
-如果中转站使用其他字段、认证、路径或响应协议，不要猜测。请新增独立 dialect/provider，明确描述其 wire format，并为请求和响应增加 mock fetch 测试。
+其他接口协议需要独立的 dialect 或 provider，并需要记录请求格式及添加模拟 HTTP 测试。
 
 ## 地址与认证
 

@@ -2,19 +2,19 @@
 
 ## Agent 调用
 
-该文件描述执行器的内部参数。收到用户明确调用后，agent 在后台执行 `scripts/main.ts`，并返回生成文件路径或历史记录。
+收到用户明确调用后，agent 用 Python 3.10+ 运行 `scripts/main.py`，并返回生成文件路径或历史记录。示例命令从仓库的 `image-gen-336` 目录运行。
 
 ## Katuai 历史调用
 
 ```bash
-bun image-gen-336/scripts/main.ts --history --page 1 --page-size 10
+python skills/image-gen-336/scripts/main.py --history --page 1 --page-size 10
 ```
 
 `--history` 放在第一项。页码从 1 开始，默认每页 10 条，最多 50 条。脚本输出记录和分页信息，范围为当前 Katuai API Key 最近 3 天的调用。[Katuai API 文档](https://www.katuai.cn/open-api)
 
 ## 参数
 
-主脚本是 `scripts/main.ts`。单图模式需要 `--prompt` 或 `--promptfiles`，并且需要 `--image`。
+单图模式需要 `--prompt` 或 `--promptfiles`，并且需要 `--image`。
 
 | 参数 | 说明 |
 | --- | --- |
@@ -40,13 +40,13 @@ bun image-gen-336/scripts/main.ts --history --page 1 --page-size 10
 直接提示词：
 
 ```bash
-bun image-gen-336/scripts/main.ts --prompt "A minimal product photo" --image out/product.png
+python skills/image-gen-336/scripts/main.py --prompt "A minimal product photo" --image out/product.png
 ```
 
 文件提示词：
 
 ```bash
-bun image-gen-336/scripts/main.ts --promptfiles prompts/style.md prompts/scene.md --image out/scene.png
+python skills/image-gen-336/scripts/main.py --promptfiles prompts/style.md prompts/scene.md --image out/scene.png
 ```
 
 `--prompt` 与 `--promptfiles` 可以同时使用，直接提示词会排在文件内容之前。位置参数只在没有这两个选项时作为提示词。
@@ -54,7 +54,7 @@ bun image-gen-336/scripts/main.ts --promptfiles prompts/style.md prompts/scene.m
 ## 参考图
 
 ```bash
-bun image-gen-336/scripts/main.ts \
+python skills/image-gen-336/scripts/main.py \
   --provider official \
   --prompt "Preserve the subject identity and change the background to a clean studio" \
   --ref refs/subject.png refs/style.jpg \
@@ -96,7 +96,7 @@ bun image-gen-336/scripts/main.ts \
 字段为 `id`、`prompt`、`promptFiles`（也接受 `promptfiles`）、`image`、`provider`、`model`、`ar`、`size`、`resolution`、`quality`、`retryPolicy` 和 `ref`。`retryPolicy` 可写 `manual` 或 `once`；`once` 只应在用户明确授权后使用。`ref` 中的本地相对路径相对 `batch.json` 解析，HTTP(S)/Data URL 原样保留。全局 CLI 值优先于任务值。任务准备失败、请求失败或保存失败只影响该任务；最终有失败任务时进程以非零状态退出。
 
 ```bash
-bun image-gen-336/scripts/main.ts --batchfile jobs/batch.json --jobs 3 --json
+python skills/image-gen-336/scripts/main.py --batchfile jobs/batch.json --jobs 3 --json
 ```
 
 默认每个任务只尝试一次；用户明确授权 `--retry-once` 或任务使用 `retryPolicy: once` 时，网络错误、429 和非安全策略 5xx 最多额外尝试一次，采用短指数退避。401、403、400 和其他 4xx 不重试；安全策略拦截即使返回 500 也不重试。agent 不得自动修改提示词后重新提交，且重试前必须提示可能产生新的 API 费用。错误正文只保留安全截断片段，API key、Authorization 和 base64 图片不会写入日志。

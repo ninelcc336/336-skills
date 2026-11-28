@@ -12,18 +12,12 @@ npx skills add https://github.com/ninelcc336/336-skills/tree/main/image-gen-336/
 
 如果使用的是自己的 fork，请替换 URL 里的仓库和分支。
 
-这条命令安装的是 Codex Skill，使 agent 能发现并使用它；它不会创建名为 `image-gen-336` 的全局 CLI 命令。用户明确指定本 Skill 后，agent 会在后台通过 Bun 或 `tsx` 执行内部脚本，用户不需要手动执行命令。
+安装后，Codex 可以通过 `$image-gen-336` 调用 Skill。执行器使用 Python 3.10+ 标准库，无需安装 Python 包。
 
 本地开发或直接从仓库运行：
 
 ```bash
-bun skills/image-gen-336/scripts/main.ts --prompt "A quiet mountain lake" --image out/lake.png
-```
-
-如果没有 Bun：
-
-```bash
-npx -y tsx skills/image-gen-336/scripts/main.ts --prompt "A quiet mountain lake" --image out/lake.png
+python skills/image-gen-336/scripts/main.py --prompt "A quiet mountain lake" --image out/lake.png
 ```
 
 图片技能在仓库中的目录结构：
@@ -116,7 +110,7 @@ relay:
 ---
 ```
 
-从项目中使用时，项目级 `.env` 和 `EXTEND.md` 会优先于全局对应文件。Codex、Claude Code 等 agent 只要能读取 `SKILL.md` 并调用 Bun/tsx，就可以复用同一套执行器；不同 agent 的差异只在 Skill 的发现目录。
+从项目中使用时，项目级 `.env` 和 `EXTEND.md` 会优先于全局对应文件。Codex、Claude Code 等 agent 可以按 `SKILL.md` 的说明调用同一个 Python 执行器。
 
 ### Agent 使用方式
 
@@ -197,7 +191,7 @@ $env:IMAGE_RELAY_API_KEY = "<your-relay-api-key>"
 单图：
 
 ```bash
-bun skills/image-gen-336/scripts/main.ts \
+python skills/image-gen-336/scripts/main.py \
   --provider official \
   --model gpt-image-2 \
   --prompt "A red fox in a snowy forest" \
@@ -209,7 +203,7 @@ bun skills/image-gen-336/scripts/main.ts \
 使用一个或多个提示词文件：
 
 ```bash
-bun skills/image-gen-336/scripts/main.ts \
+python skills/image-gen-336/scripts/main.py \
   --prompt "Editorial illustration" \
   --promptfiles prompts/style.md prompts/lighting.md \
   --image out/editorial.png
@@ -218,7 +212,7 @@ bun skills/image-gen-336/scripts/main.ts \
 参考图：
 
 ```bash
-bun skills/image-gen-336/scripts/main.ts \
+python skills/image-gen-336/scripts/main.py \
   --provider relay \
   --prompt "Keep the subject identity and change the background to a clean studio" \
   --ref refs/subject.png refs/style.jpg \
@@ -255,7 +249,7 @@ bun skills/image-gen-336/scripts/main.ts \
 保存为 `jobs/batch.json` 后执行：
 
 ```bash
-bun skills/image-gen-336/scripts/main.ts --batchfile jobs/batch.json --jobs 2 --json
+python skills/image-gen-336/scripts/main.py --batchfile jobs/batch.json --jobs 2 --json
 ```
 
 批量任务中的 `image`、`promptFiles` 和 `ref` 路径都相对 `batch.json` 所在目录解析。每个任务必须有自己的输出路径；任务会独立成功或失败，`--jobs` 只限制同时运行的任务数，最终有失败任务时进程返回非零状态。
@@ -341,10 +335,10 @@ relay 的 `base_url` 可以写成带 `/v1` 或不带 `/v1` 的地址。当前 `d
 
 ## 测试
 
-测试使用 mock `fetch`，不会调用真实图片 API：
+使用 Python 标准库运行模拟 HTTP 测试。
 
 ```bash
-bun test skills/image-gen-336/scripts
+python -B -m unittest discover -s skills/image-gen-336/scripts
 ```
 
 测试覆盖参数解析、配置和 provider 选择、请求体与 multipart edits、relay 的 base64/URL 响应、重试规则、参考图校验、批量路径和并发限制以及敏感信息脱敏。

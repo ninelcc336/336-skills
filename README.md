@@ -6,7 +6,7 @@
 
 | Skill | 用途 | 使用条件 |
 | --- | --- | --- |
-| [`image-gen-336`](image-gen-336/README.md) | 用文字或参考图生成和编辑图片，支持批量任务。 | Bun，或 Node.js 和 `tsx`。需配置 OpenAI Images API 或兼容中转服务的 API key。 |
+| [`image-gen-336`](image-gen-336/README.md) | 用文字或参考图生成和编辑图片，支持批量任务和 Katuai 历史查询。 | Python 3.10+。需配置 OpenAI Images API 或兼容中转服务的 API key。 |
 | [`tts-336`](tts-336/SKILL.md) | 将文本合成为单段或多段 WAV 配音。本机配音完成后可释放模型占用的显存。 | Python 3。本机使用时先启动 Voice Studio，也可在 Skill 自带的 `.env` 中配置兼容的线上语音服务。 |
 | [`who-am-i`](who-am-i/SKILL.md) | 根据你登记的项目和最近提交，为当前对话整理个人项目背景。 | Python 3.9+。查询本地仓库的提交需要 Git。 |
 
