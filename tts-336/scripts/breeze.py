@@ -23,11 +23,20 @@ PHRASE_END = re.compile(r'[，、：,:]|\s+')
 
 def api_request(path, *, query=None, body=None):
     key = os.environ.get('BREEZE_API_KEY', '').strip()
-    key_file = DATA_DIR / 'breeze-api-key.txt'
+    key_file = DATA_DIR / 'breeze.env'
     if not key and key_file.is_file():
-        key = key_file.read_text(encoding='utf-8-sig').strip()
+        for line in key_file.read_text(encoding='utf-8-sig').splitlines():
+            name, separator, value = line.partition('=')
+            if separator and name.strip() == 'BREEZE_API_KEY':
+                key = value.strip()
+                if len(key) >= 2 and key[0] in ('"', "'") and key[-1] == key[0]:
+                    key = key[1:-1]
+                break
+    legacy_file = DATA_DIR / 'breeze-api-key.txt'
+    if not key and legacy_file.is_file():
+        key = legacy_file.read_text(encoding='utf-8-sig').strip()
     if not key:
-        raise ValueError(f'请设置 BREEZE_API_KEY，或将密钥保存到 {key_file}')
+        raise ValueError(f'请设置环境变量 BREEZE_API_KEY，或在 {key_file} 中填写 BREEZE_API_KEY=你的密钥')
     url = API_URL + path
     if query:
         url += '?' + urlencode(query)
