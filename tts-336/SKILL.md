@@ -1,11 +1,19 @@
 ---
 name: tts-336
-description: 通过本机 Voice Studio 或兼容的线上语音接口，将文本合成为单段或批量 WAV 配音。使用本机 Voice Studio 时，支持整批结束后释放配音模型占用的显存。
+description: 用本机 Voice Studio、兼容的语音接口或 Breeze Blue 把口播、旁白和角色台词生成 WAV。Breeze 支持选角试听和按需交付字幕或词级时间戳。
 ---
 
 # tts-336
 
-将用户确认的朗读正文保存为 UTF-8 `.txt`，保留原标点和段落。用本技能的 [speech.py](scripts/speech.py) 从任意工作目录合成。已有文本文件可直接传入。
+每批使用用户明确指定的服务。未指定时，问一次要用本机 Voice Studio 还是 Breeze Blue。用户已指定兼容的语音接口时，也可沿用现有配置。
+
+将朗读正文保存为 UTF-8 `.txt`，保留原标点和段落。按用户的剪辑单位交付 WAV，口播通常按原稿段落，剧场按台词或场次。合成时按模型的使用指南确定段长。没有相关指南时，优先在完整句和自然停顿处拆成短段，以保持音色稳定。按原顺序合回约定的交付单位。
+
+使用 Breeze Blue 时，读 [Breeze 配音流程](references/breeze.md)，再选音色、试听和生成。使用 Voice Studio 或兼容接口时，按下文操作。
+
+## Voice Studio 和兼容接口
+
+已有文本文件可直接传给 [speech.py](scripts/speech.py)。脚本可从任意工作目录运行。
 
 ```powershell
 python -I -X utf8 "$HOME/.agents/skills/tts-336/scripts/speech.py" "口播稿.txt"
@@ -22,7 +30,7 @@ python -I -X utf8 "$HOME/.agents/skills/tts-336/scripts/speech.py" "口播稿.tx
 ## 批量生成与释放
 
 1. 使用用户为本批指定的模型，未单独指定时读取 `.env` 的 `MODEL`。本批若覆盖默认值，逐段合成和本机释放都传相同的 `--model`。
-2. 每段调用一次 `speech.py`，记录成功返回的 WAV 路径。还有下一段、重试或补录时，保留模型供下一次合成复用。
+2. 每段调用一次 `speech.py`，记录成功返回的 WAV 路径。同一交付单位有多段时，可用 [breeze.py](scripts/breeze.py) 的 `join` 命令在本地拼接参数相同的 PCM WAV。还有下一段、重试或补录时，保留模型供下一次合成复用。
 3. 整批生成后核对段数，确认每段 WAV 能读取且有音频帧，并完成任务要求的试听或其他检查。
 4. 线上服务在检查通过后直接交付音频。本机 Voice Studio 在检查通过后调用一次 [unload.py](scripts/unload.py) 释放本批模型。单段本机任务确定无需继续生成时也可以释放。
 
