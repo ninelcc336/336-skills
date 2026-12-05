@@ -12,7 +12,8 @@ from urllib.request import Request, urlopen
 
 # python -I 不会将脚本目录加入模块搜索路径。
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from speech import read_settings, selected_model
+from settings import read_settings
+from speech import selected_model
 
 
 def uses_local_studio(settings):

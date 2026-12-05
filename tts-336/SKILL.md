@@ -11,6 +11,10 @@ description: 用本机 Voice Studio、兼容的语音接口或 Breeze Blue 把�
 
 使用 Breeze Blue 时，读 [Breeze 配音流程](references/breeze.md)，再选音色、试听和生成。使用 Voice Studio 或兼容接口时，按下文操作。
 
+## 服务配置
+
+在 `~/.336/tts-336/.env` 中管理本机和线上服务的配置。首次使用可把 [.env.example](.env.example) 复制到该路径。后续接入的服务沿用这个文件，用服务名前缀区分各自的配置项。
+
 ## Voice Studio 和兼容接口
 
 已有文本文件可直接传给 [speech.py](scripts/speech.py)。脚本可从任意工作目录运行。
@@ -23,7 +27,7 @@ python -I -X utf8 "$HOME/.agents/skills/tts-336/scripts/speech.py" "口播稿.tx
 
 命令打印 WAV 的绝对路径。默认输出到稿件旁的同名 `.wav`，可以用 `--output` 指定路径。输出已存在时，另选路径。
 
-[.env](.env) 随技能安装。`BASE_URL` 填服务根地址，脚本会追加 `/v1/audio/speech`。`MODEL` 填用户选择且服务支持的模型名，也可以用 `--model` 为本批指定模型。音色、语速和语言按所用服务配置。单次最多 4096 字符。
+`BASE_URL` 填服务根地址，脚本会追加 `/v1/audio/speech`。`MODEL` 填用户选择且服务支持的模型名，也可以用 `--model` 为本批指定模型。音色、语速和语言按所用服务配置。单次最多 4096 字符。
 
 `SERVICE_MODE=auto` 根据地址判断是否需要清理。默认将 `localhost` 和回环 IP 视为本机 Voice Studio，其他地址视为远程。通过本地代理调用线上服务时设为 `remote`；本机 Voice Studio 使用自定义域名或局域网地址时可设为 `local`。此设置只影响批末清理。
 

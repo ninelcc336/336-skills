@@ -14,29 +14,22 @@ from urllib.request import Request, urlopen
 import wave
 
 
+# python -I 不会将脚本目录加入模块搜索路径。
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from settings import ENV_FILE, ENV_TEMPLATE, read_settings
+
+
 API_URL = 'https://api.breeze.blue'
-DATA_DIR = Path.home() / '.336' / 'tts-336'
-DEFAULT_VOICE = DATA_DIR / 'breeze-default-voice.txt'
 SENTENCE_END = re.compile(r'[。！？!?；;…]+[」』”’）】"]*|\.(?=\s|$)|\n+')
 PHRASE_END = re.compile(r'[，、：,:]|\s+')
 
 
 def api_request(path, *, query=None, body=None):
     key = os.environ.get('BREEZE_API_KEY', '').strip()
-    key_file = DATA_DIR / 'breeze.env'
-    if not key and key_file.is_file():
-        for line in key_file.read_text(encoding='utf-8-sig').splitlines():
-            name, separator, value = line.partition('=')
-            if separator and name.strip() == 'BREEZE_API_KEY':
-                key = value.strip()
-                if len(key) >= 2 and key[0] in ('"', "'") and key[-1] == key[0]:
-                    key = key[1:-1]
-                break
-    legacy_file = DATA_DIR / 'breeze-api-key.txt'
-    if not key and legacy_file.is_file():
-        key = legacy_file.read_text(encoding='utf-8-sig').strip()
     if not key:
-        raise ValueError(f'请设置环境变量 BREEZE_API_KEY，或在 {key_file} 中填写 BREEZE_API_KEY=你的密钥')
+        key = read_settings().get('BREEZE_API_KEY', '').strip()
+    if not key:
+        raise ValueError(f'请在 {ENV_FILE} 中填写 BREEZE_API_KEY=你的密钥，或设置同名环境变量')
     url = API_URL + path
     if query:
         url += '?' + urlencode(query)
@@ -182,9 +175,7 @@ def save_audio(output, parts, timing):
 
 
 def synthesize(args):
-    voice = args.voice
-    if not voice and DEFAULT_VOICE.is_file():
-        voice = DEFAULT_VOICE.read_text(encoding='utf-8-sig').strip()
+    voice = args.voice or read_settings().get('BREEZE_DEFAULT_VOICE', '').strip()
     if not voice:
         raise ValueError('请用 --voice 指定音色，或先运行 set-default-voice')
     if not 1 <= args.max_chars <= 2000:
@@ -269,10 +260,20 @@ def main():
             'has_more': result['has_more'],
         }, ensure_ascii=False, indent=2))
     elif args.command == 'set-default-voice':
-        api_request('/v1/voices/' + quote(args.voice, safe=''))
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        DEFAULT_VOICE.write_text(args.voice + '\n', encoding='utf-8')
-        print(DEFAULT_VOICE)
+        voice = args.voice.strip()
+        if not voice or any(character.isspace() for character in voice):
+            raise ValueError('请提供有效的 Breeze voice_id')
+        api_request('/v1/voices/' + quote(voice, safe=''))
+        source = ENV_FILE if ENV_FILE.exists() else ENV_TEMPLATE
+        config = source.read_text(encoding='utf-8-sig')
+        assignment = f'BREEZE_DEFAULT_VOICE={voice}'
+        pattern = r'(?m)^[ \t]*BREEZE_DEFAULT_VOICE[ \t]*=.*$'
+        config, replaced = re.subn(pattern, lambda match: assignment, config)
+        if not replaced:
+            config = config.rstrip('\n') + '\n' + assignment + '\n'
+        ENV_FILE.parent.mkdir(parents=True, exist_ok=True)
+        ENV_FILE.write_text(config, encoding='utf-8')
+        print(ENV_FILE)
     elif args.command == 'synth':
         synthesize(args)
     else:

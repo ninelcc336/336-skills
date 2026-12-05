@@ -8,19 +8,9 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
-ENV_FILE = Path(__file__).resolve().parents[1] / '.env'
-
-
-def read_settings():
-    settings = {}
-    for line in ENV_FILE.read_text(encoding='utf-8-sig').splitlines():
-        line = line.strip()
-        if line and not line.startswith('#'):
-            key, separator, value = line.partition('=')
-            if not separator:
-                raise ValueError('.env 配置应使用 KEY=VALUE 格式')
-            settings[key.strip()] = value.strip()
-    return settings
+# python -I 不会将脚本目录加入模块搜索路径。
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from settings import read_settings
 
 
 def selected_model(override, settings):

@@ -4,9 +4,9 @@
 
 ## 首次设置
 
-在 Breeze 控制台创建密钥。在本机的 `~/.336/tts-336/breeze.env` 中填写 `BREEZE_API_KEY=你的密钥`。也可设置同名环境变量，环境变量优先。[Breeze API Keys](https://breezeblue.ai/app/developer/api-keys)
+在 Breeze 控制台创建密钥。在 TTS 336 共用的 `~/.336/tts-336/.env` 中填写 `BREEZE_API_KEY=你的密钥`。也可设置同名环境变量，环境变量优先。[Breeze API Keys](https://breezeblue.ai/app/developer/api-keys)
 
-口播用用户指定的音色。未指定且没有默认音色时，查找候选并提供试听，引导用户选择。用户也可以直接给出 Breeze 的 voice_id。用户确认后再保存默认音色。
+口播用用户指定的音色。未指定且没有默认音色时，查找候选并提供试听，引导用户选择。用户也可以直接给出 Breeze 的 voice_id。用户确认后，用下面的命令把默认音色保存到同一份 `.env` 的 `BREEZE_DEFAULT_VOICE`。
 
 ~~~powershell
 $breezeScript = "$HOME/.agents/skills/tts-336/scripts/breeze.py"
