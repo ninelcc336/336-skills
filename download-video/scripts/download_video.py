@@ -37,6 +37,7 @@ class MediaSource:
     video_url: str
     audio_url: str = ""
     part: str = ""
+    author: str = ""
 
 
 class DownloadError(Exception):
@@ -205,7 +206,9 @@ def bilibili_source(video_id: str, part: str) -> MediaSource:
         video_url = play["durl"][0]["url"]
     else:
         raise DownloadError("playback", "B 站未返回可用的独立音视频轨道或单段媒体")
-    return MediaSource("bilibili", bvid, view["title"], canonical_url, BILI_REFERER, video_url, audio_url, part)
+    author = (view.get("owner") or {}).get("name") or ""
+    return MediaSource("bilibili", bvid, view.get("title") or "B 站视频", canonical_url,
+                       BILI_REFERER, video_url, audio_url, part, author=author)
 
 
 def douyin_source(video_id: str) -> MediaSource:
@@ -226,8 +229,10 @@ def douyin_source(video_id: str) -> MediaSource:
     video_url = next((url for url in urls if url.startswith("https://")), None)
     if not video_url:
         raise DownloadError("playback", "抖音未返回公开的 HTTPS 媒体地址")
-    return MediaSource("douyin", video_id, detail.get("desc") or "抖音视频",
-                       f"https://www.douyin.com/video/{video_id}", DOUYIN_REFERER, video_url)
+    title = (detail.get("item_title") or "").strip() or detail.get("desc") or "抖音视频"
+    author = (detail.get("author") or {}).get("nickname") or ""
+    return MediaSource("douyin", video_id, title, f"https://www.douyin.com/video/{video_id}",
+                       DOUYIN_REFERER, video_url, author=author)
 
 
 def x_embed_token(post_id: str) -> str:
@@ -292,11 +297,20 @@ def x_source(post_id: str, part: str) -> MediaSource:
     if not mp4:
         raise DownloadError("playback", "X 未为该视频返回公开的 MP4 地址")
     best = max(mp4, key=lambda variant: variant.get("bitrate") or 0)
-    author = (post.get("user") or {}).get("screen_name") or ""
-    owner = author if re.fullmatch(r"[A-Za-z0-9_]+", author) else "i/web"
+    user = post.get("user") or {}
+    screen_name = user.get("screen_name") or ""
+    owner = screen_name if re.fullmatch(r"[A-Za-z0-9_]+", screen_name) else "i/web"
+    author = (user.get("name") or "").strip() or screen_name
     title = (post.get("text") or "").partition("\n")[0].strip() or "X 视频"
     canonical_url = f"https://x.com/{owner}/status/{post_id}/video/{part}"
-    return MediaSource("x", post_id, title, canonical_url, X_REFERER, best["url"], part=part)
+    return MediaSource("x", post_id, title, canonical_url, X_REFERER, best["url"], part=part, author=author)
+
+
+def filename_text(value: str, fallback: str, max_bytes: int) -> str:
+    """替换文件名中的非法字符，并按 UTF-8 字节限制长度。"""
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', " ", value)
+    cleaned = " ".join(cleaned.split()).strip(" .")
+    return cleaned.encode("utf-8")[:max_bytes].decode("utf-8", errors="ignore").rstrip(" .") or fallback
 
 
 def download_track(url: str, referer: str, target: Path) -> None:
@@ -376,9 +390,21 @@ def main() -> int:
         stage = "output"
         output_dir = output_dir.resolve()
         output_dir.mkdir(parents=True, exist_ok=True)
-        suffix = f"-p{source.part}" if source.part else ""
-        path = output_dir / f"直连-{source.platform}-{source.video_id}{suffix}.mp4"
+        part_suffix = f"-p{source.part}" if source.part else ""
+        identity = f"{source.platform}-{source.video_id}{part_suffix}"
+        filename_suffix = f"（{identity}）.mp4"
+        author = filename_text(source.author, "未知作者", 64)
+        title_budget = 255 - len(f"《》 - {author}{filename_suffix}".encode("utf-8"))
+        title = filename_text(source.title, "无标题", title_budget)
+        path = output_dir / f"《{title}》 - {author}{filename_suffix}"
         reused = path.is_file() and path.stat().st_size > 0
+        if not reused:
+            legacy = output_dir / f"直连-{identity}.mp4"
+            for previous in (legacy, *output_dir.glob(f"《*{filename_suffix}")):
+                if previous != path and previous.is_file() and previous.stat().st_size > 0:
+                    previous.replace(path)
+                    reused = True
+                    break
         if not reused:
             save_media(source, path, ffmpeg)
     except DownloadError as exc:
@@ -389,7 +415,8 @@ def main() -> int:
         return 1
     print(json.dumps({
         "status": "downloaded", "platform": source.platform, "video_id": source.video_id, "part": source.part,
-        "title": source.title, "source_url": args.url, "canonical_url": source.canonical_url, "path": str(path),
+        "title": source.title, "author": source.author,
+        "source_url": args.url, "canonical_url": source.canonical_url, "path": str(path),
         "channel": "platform-direct", "access": "anonymous-http", "reused": reused,
     }, ensure_ascii=False))
     return 0

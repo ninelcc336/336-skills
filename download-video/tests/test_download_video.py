@@ -55,7 +55,7 @@ def test_bilibili_selects_requested_part_and_compatible_tracks(monkeypatch):
     def get_json(url, referer, stage):
         assert referer == downloader.BILI_REFERER
         if stage == "metadata":
-            return {"code": 0, "data": {"title": "示例", "bvid": "BV1wD4y1o7AS",
+            return {"code": 0, "data": {"title": "示例", "owner": {"name": "B 站作者"}, "bvid": "BV1wD4y1o7AS",
                     "pages": [{"page": 1, "cid": 10}, {"page": 2, "cid": 20}]}}
         assert parse_qs(urlsplit(url).query)["cid"] == ["20"]
         return {"code": 0, "data": {"dash": {
@@ -70,6 +70,7 @@ def test_bilibili_selects_requested_part_and_compatible_tracks(monkeypatch):
     monkeypatch.setattr(downloader, "get_json", get_json)
     source = downloader.bilibili_source("BV1wD4y1o7AS", "2")
     assert source.part == "2"
+    assert source.author == "B 站作者"
     assert source.canonical_url.endswith("?p=2")
     assert source.video_url == "https://example.test/avc"
     assert source.audio_url == "https://example.test/audio"
@@ -103,7 +104,7 @@ def test_x_uses_post_attachment_number_and_mp4_bitrate(monkeypatch):
 
     def get_json(url, referer, stage):
         assert parse_qs(urlsplit(url).query) == {"id": [post_id], "lang": ["en"], "token": ["55jd2sv1ta"]}
-        return {"id_str": post_id, "user": {"screen_name": "example"},
+        return {"id_str": post_id, "user": {"screen_name": "example", "name": "X 作者"},
                 "mediaDetails": [video(2), {"type": "photo"}, video(1)]}
 
     monkeypatch.setattr(downloader, "get_json", get_json)
@@ -111,6 +112,7 @@ def test_x_uses_post_attachment_number_and_mp4_bitrate(monkeypatch):
     assert platform == "x"
     source = downloader.x_source(video_id, part)
     assert source.video_url == "https://video.twimg.com/2-high.mp4"
+    assert source.author == "X 作者"
     assert source.canonical_url == f"https://x.com/example/status/{post_id}/video/2"
     assert downloader.x_source(video_id, "").part == "1"
 
@@ -172,14 +174,46 @@ def test_cli_writes_only_media_to_requested_directory(monkeypatch, tmp_path, cap
         args.extend(["--output-dir", cli_dir])
     monkeypatch.setattr(sys, "argv", args)
     monkeypatch.setattr(downloader.shutil, "which", lambda name: name)
-    source = downloader.MediaSource("douyin", "123456", "示例", url,
-                                    downloader.DOUYIN_REFERER, "https://example.test/video")
-    monkeypatch.setattr(downloader, "douyin_source", lambda video_id: source)
+    monkeypatch.setattr(downloader, "get_json", lambda *args, **kwargs: {
+        "status_code": 0,
+        "aweme_detail": {
+            "aweme_id": "123456",
+            "item_title": "示例/标题",
+            "desc": "带话题的文案",
+            "author": {"nickname": "抖音:作者"},
+            "video": {"play_addr": {"url_list": ["https://example.test/video"]}},
+        },
+    })
     monkeypatch.setattr(downloader, "save_media", lambda source, path, ffmpeg: path.write_bytes(b"media"))
 
     assert downloader.main() == 0
     result = json.loads(capsys.readouterr().out)
-    path = tmp_path / directory / "直连-douyin-123456.mp4"
+    path = tmp_path / directory / "《示例 标题》 - 抖音 作者（douyin-123456）.mp4"
     assert Path(result["path"]) == path
     assert result["canonical_url"] == url
+    assert result["title"] == "示例/标题"
+    assert result["author"] == "抖音:作者"
     assert list(path.parent.iterdir()) == [path]
+
+
+def test_cli_reuses_legacy_video_with_long_title(monkeypatch, tmp_path, capsys):
+    """旧格式的 MP4 会按新标题重命名，超长 Unicode 标题仍可保存。"""
+    url = "https://www.douyin.com/video/123456"
+    legacy = tmp_path / "直连-douyin-123456.mp4"
+    legacy.write_bytes(b"existing media")
+    source = downloader.MediaSource("douyin", "123456", "标题🎬" * 200, url,
+                                    downloader.DOUYIN_REFERER, "https://example.test/video")
+    monkeypatch.setattr(sys, "argv", ["download_video.py", url, "--output-dir", str(tmp_path)])
+    monkeypatch.setattr(downloader.shutil, "which", lambda name: name)
+    monkeypatch.setattr(downloader, "douyin_source", lambda video_id: source)
+    monkeypatch.setattr(downloader, "save_media", lambda *args: pytest.fail("已有文件应直接复用"))
+
+    assert downloader.main() == 0
+    result = json.loads(capsys.readouterr().out)
+    path = Path(result["path"])
+    assert result["reused"]
+    assert path.name.startswith("《标题🎬")
+    assert path.name.endswith("》 - 未知作者（douyin-123456）.mp4")
+    assert len(path.name.encode("utf-8")) <= 255
+    assert path.read_bytes() == b"existing media"
+    assert list(tmp_path.iterdir()) == [path]

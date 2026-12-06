@@ -12,7 +12,8 @@ python "<skill-dir>/scripts/download_video.py" "<video-url>"
 ```
 
 - 目录按以下顺序选择。单次指定时追加 `--output-dir "<保存目录>"`，否则读取用户配置里的 `output_dir`。配置文件不存在时保存到当前工作区的 `downloads/`。下载时会创建缺失的目录。
-- 成功时读取标准输出 JSON，把 `path` 和 `canonical_url` 交付给用户。下游任务直接使用 `path`。JSON 还包含 `title`、`platform`、`video_id`、`part`、`source_url`、实际渠道与访问方式。
+- MP4 命名为 `《视频标题》 - 作者（平台-视频ID）.mp4`。B 站分 P 和 X 视频序号保留在 ID 后。抖音优先使用作品标题，X 使用帖子首行。平台未返回作者时，文件名显示「未知作者」。在同一目录再次提交原链接时，旧版 `直连-平台-视频ID.mp4` 会改用新文件名并复用原视频。
+- 成功时读取标准输出 JSON，把 `path` 和 `canonical_url` 交付给用户。下游任务直接使用 `path`。JSON 还包含 `title`、`author`、`platform`、`video_id`、`part`、`source_url`、实际渠道与访问方式。
 - B 站支持 BV、av、`b23.tv` 和 `?p=2` 等分 P，默认第一 P。抖音支持视频长链和 `v.douyin.com` 分享短链。X 支持帖子自带的公开 MP4，默认第一段，`/video/2` 等后缀可指定序号。
 - 使用脚本的匿名公开请求。失败时读取标准错误 JSON 的 `stage` 和 `reason`。遇到验证码、限流或平台限制时，按 `blocked` 或 `restricted` 停止该平台请求，保留失败原因。
 
