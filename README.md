@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | [`image-gen-336`](image-gen-336/README.md) | 用文字或参考图生成和编辑图片，支持批量任务和 Katuai 历史查询。 | Python 3.10+。需配置 OpenAI Images API 或兼容中转服务的 API key。 |
 | [`tts-336`](tts-336/SKILL.md) | 将口播、旁白和角色台词生成 WAV。Breeze Blue 支持选角试听、字幕和词级时间戳。 | Python 3。Voice Studio 和线上服务共用 `~/.336/tts-336/.env`。 |
-| [`video-download`](video-download/SKILL.md) | 下载 B 站、抖音和 X 的公开单条视频为本地 MP4。 | Python 3.10+，PATH 中已有 FFmpeg。 |
+| [`download-video`](download-video/SKILL.md) | 下载 B 站、抖音和 X 的公开单条视频为本地 MP4。 | Python 3.10+，PATH 中已有 FFmpeg。 |
 | [`who-am-i`](who-am-i/SKILL.md) | 根据你登记的项目和最近提交，为当前对话整理个人项目背景。 | Python 3.9+。查询本地仓库的提交需要 Git。 |
 
 ## 安装到 Codex
@@ -18,7 +18,7 @@
 ```bash
 npx skills add https://github.com/ninelcc336/336-skills/tree/main/image-gen-336/skills/image-gen-336 -g -a codex -s image-gen-336
 npx skills add ninelcc336/336-skills -g -a codex -s tts-336
-npx skills add ninelcc336/336-skills -g -a codex -s video-download
+npx skills add ninelcc336/336-skills -g -a codex -s download-video
 npx skills add ninelcc336/336-skills -g -a codex -s who-am-i
 ```
 

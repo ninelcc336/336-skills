@@ -162,7 +162,7 @@ def test_cli_writes_only_media_to_requested_directory(monkeypatch, tmp_path, cap
     user_home = tmp_path / "user"
     monkeypatch.setattr(Path, "home", lambda: user_home)
     if use_config:
-        config_dir = user_home / ".336" / "video-download"
+        config_dir = user_home / ".336" / "download-video"
         config_dir.mkdir(parents=True)
         config = {"output_dir": str(tmp_path / "默认 视频")}
         (config_dir / "config.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8-sig")

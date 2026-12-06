@@ -322,7 +322,7 @@ def download_track(url: str, referer: str, target: Path) -> None:
 
 def save_media(source: MediaSource, path: Path, ffmpeg: str) -> None:
     """下载到临时目录，用 FFmpeg 检查及封装后再交付 MP4。"""
-    with TemporaryDirectory(prefix=".video-download-", dir=path.parent) as scratch:
+    with TemporaryDirectory(prefix=".download-video-", dir=path.parent) as scratch:
         temp = Path(scratch)
         video = temp / "video.media"
         output = temp / "source.mp4"
@@ -353,7 +353,7 @@ def main() -> int:
         output_dir = args.output_dir
         if output_dir is None:
             output_dir = DEFAULT_OUTPUT_DIR
-            config_path = Path.home() / ".336" / "video-download" / "config.json"
+            config_path = Path.home() / ".336" / "download-video" / "config.json"
             if config_path.exists():
                 config = json.loads(config_path.read_text(encoding="utf-8-sig"))
                 configured_dir = config.get("output_dir") if isinstance(config, dict) else None

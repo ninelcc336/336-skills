@@ -1,9 +1,9 @@
 ---
-name: video-download
+name: download-video
 description: 当用户要下载、保存或获取 B 站、抖音或 X 的公开单条视频文件时使用。匿名下载为本地 MP4，返回绝对路径和来源。视频总结或转写由对应工作流负责，需要原视频时可调用本 Skill。
 ---
 
-# Video Download
+# Download Video
 
 从任务工作区运行安装目录内的脚本。使用 Python 3.10+ 和 PATH 中已有的 FFmpeg。把分享文案里的视频 URL 单独传入。
 
@@ -18,7 +18,7 @@ python "<skill-dir>/scripts/download_video.py" "<video-url>"
 
 ## 默认下载目录
 
-用户要求以后都保存到指定目录时，在 `~/.336/video-download/config.json` 里保存 `output_dir` 的绝对路径。首次设置时创建文件和上级目录。Windows 路径可以使用正斜杠。
+用户要求以后都保存到指定目录时，在 `~/.336/download-video/config.json` 里保存 `output_dir` 的绝对路径。首次设置时创建文件和上级目录。Windows 路径可以使用正斜杠。
 
 ```json
 {"output_dir": "D:/视频下载"}
