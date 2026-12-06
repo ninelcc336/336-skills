@@ -147,14 +147,29 @@ def test_truncated_download_does_not_publish_mp4(monkeypatch, tmp_path):
     assert not list(tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("directory", ["downloads", "批次/处理资料"])
-def test_cli_writes_only_media_to_requested_directory(monkeypatch, tmp_path, capsys, directory):
-    """默认目录和调用方指定目录都应只接收 MP4，且返回可传给下游的绝对路径。"""
+@pytest.mark.parametrize(
+    ("cli_dir", "use_config", "directory"),
+    [
+        (None, False, "downloads"),
+        ("批次/处理资料", False, "批次/处理资料"),
+        (None, True, "默认 视频"),
+        ("批次/处理资料", True, "批次/处理资料"),
+    ],
+)
+def test_cli_writes_only_media_to_requested_directory(monkeypatch, tmp_path, capsys, cli_dir, use_config, directory):
+    """按参数、用户配置和内置默认值选择目录，并返回 MP4 的绝对路径。"""
     monkeypatch.chdir(tmp_path)
+    user_home = tmp_path / "user"
+    monkeypatch.setattr(Path, "home", lambda: user_home)
+    if use_config:
+        config_dir = user_home / ".336" / "video-download"
+        config_dir.mkdir(parents=True)
+        config = {"output_dir": str(tmp_path / "默认 视频")}
+        (config_dir / "config.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8-sig")
     url = "https://www.douyin.com/video/123456"
     args = ["download_video.py", url]
-    if directory != "downloads":
-        args.extend(["--output-dir", directory])
+    if cli_dir is not None:
+        args.extend(["--output-dir", cli_dir])
     monkeypatch.setattr(sys, "argv", args)
     monkeypatch.setattr(downloader.shutil, "which", lambda name: name)
     source = downloader.MediaSource("douyin", "123456", "示例", url,

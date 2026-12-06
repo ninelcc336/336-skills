@@ -345,11 +345,23 @@ def main() -> int:
     """下载单条公开视频到指定目录，并输出媒体绝对路径和来源。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url", help="B 站、抖音或 X 单视频 URL")
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR, help="MP4 保存目录（默认 ./downloads）")
+    parser.add_argument("--output-dir", type=Path, help="本次 MP4 保存目录（优先于用户配置，未配置时默认 ./downloads）")
     args = parser.parse_args()
 
-    stage = "resolve_url"
+    stage = "config"
     try:
+        output_dir = args.output_dir
+        if output_dir is None:
+            output_dir = DEFAULT_OUTPUT_DIR
+            config_path = Path.home() / ".336" / "video-download" / "config.json"
+            if config_path.exists():
+                config = json.loads(config_path.read_text(encoding="utf-8-sig"))
+                configured_dir = config.get("output_dir") if isinstance(config, dict) else None
+                if not isinstance(configured_dir, str) or not Path(configured_dir).is_absolute():
+                    raise DownloadError("config", f"{config_path} 中的 output_dir 必须是绝对路径")
+                output_dir = Path(configured_dir)
+
+        stage = "resolve_url"
         platform, video_id, part = resolve_url(args.url)
         ffmpeg = shutil.which("ffmpeg")
         if ffmpeg is None:
@@ -362,7 +374,7 @@ def main() -> int:
         else:
             source = x_source(video_id, part)
         stage = "output"
-        output_dir = args.output_dir.resolve()
+        output_dir = output_dir.resolve()
         output_dir.mkdir(parents=True, exist_ok=True)
         suffix = f"-p{source.part}" if source.part else ""
         path = output_dir / f"直连-{source.platform}-{source.video_id}{suffix}.mp4"
