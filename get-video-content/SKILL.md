@@ -1,9 +1,12 @@
 ---
 name: get-video-content
-description: 从视频链接或本地视频提取内容。用户要求读取、总结或转写视频时使用，按需交付中文摘要、内容还原和带来源的转录稿。基于视频创作文案时，负责获取源视频内容。仅下载 B 站、抖音或 X 的公开视频时使用 download-video。
+description: 手动点名使用。从视频链接或本地视频提取内容，按需交付中文摘要、内容还原和带来源的转录稿。
+disable-model-invocation: true
 ---
 
 # Get Video Content
+
+仅在用户明确调用本 Skill，或用户已启动的工作流明确委托本 Skill 时执行。普通视频链接、总结、转写和创作请求本身不触发本 Skill。
 
 ## Purpose
 
@@ -20,12 +23,12 @@ Prefer factual extraction over creative invention. Keep source evidence separate
 2. For URL inputs, use anonymous retrieval by default, in this evidence order:
    - public metadata and subtitles through unauthenticated HTTP/tools or `yt-dlp --ignore-config`, without cookies, account credentials, or browser-session imports;
    - when page interaction, playback, or visual evidence is needed, use an isolated, unsigned-in browser. Prefer the Codex built-in browser when its session isolation is established; otherwise launch a fresh independent browser context/profile. Follow the browser selection rules in `references/platform-notes.md`;
-   - when public subtitles and page evidence cannot recover the main content, use the `download-video` Skill for Bilibili, Douyin, or X via `scripts/download_video.py`;
+   - when public subtitles and page evidence cannot recover the main content, run this skill's `scripts/download_video.py` for Bilibili, Douyin, or X. It runs the installed Download Video script without a separate skill invocation;
    - use the downloaded or user-provided local video for audio extraction and FunASR transcription when the main content still needs recovery.
    Never connect to the user's everyday Chrome, reuse/import personal cookies or saved auth state, or use a backend that automatically copies their login. This applies to tools such as Agent-Reach/OpenCLI as well as direct browser access; a dedicated browser or read-only command alone does not establish anonymous access. If isolation cannot be established, skip that route and record why. Retrieval failures must not trigger a switch to a personal browser or an automatic login request. A generic login prompt on an otherwise public page allows other anonymous routes; if the content itself requires authorization, request a local file/subtitle export instead. Stop requests to a platform on a CAPTCHA, explicit risk-control block, or rate limit rather than switching browsers/backends to retry it. Do not bypass access controls or perform social actions.
 3. Build an evidence inventory before writing: title/description, subtitles or ASR, chapter summaries, and necessary visual evidence such as slides, code, UI steps, charts, or before/after states. Resolve conflicts with this priority: clear visual original text or clear speech > human subtitles > automatic subtitles or ASR > page chapter summaries. Record unresolved conflicts instead of silently merging them.
 4. Use local transcription only if the evidence inventory cannot recover the main content. Record the actual acquired time spans and gaps. Page metadata or AI chapters alone never establish full speech coverage; do not invent numerical coverage estimates.
-   - For Bilibili, Douyin, and X URLs, use the installed `download-video` Skill before asking for a local video. If it reports `blocked` or `restricted`, record the cause and stop platform requests. Feed downloaded media to audio transcription and extract any necessary frames.
+   - For Bilibili, Douyin, and X URLs, use the download step above before asking for a local video. If it reports `blocked` or `restricted`, record the cause and stop platform requests. Feed downloaded media to audio transcription and extract any necessary frames.
    - When local transcription is needed, confirm the shared runtime location under Storage Settings, then check dependencies with `scripts/check_env.py --mode chinese`.
    - The bootstrap prerequisite is Python 3.10 or newer. If Python is missing, explain that the user must install it from the official Python distribution before continuing.
    - The checker is read-only unless `--install` is explicitly provided after user confirmation.
